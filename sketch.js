@@ -2,21 +2,21 @@ let capture;
 let poseNet;
 let singlePose;
 let skeleton;
-let faceImg;
-
-function preload(){
-    faceImg = loadImage('1.png'); // your image
-}
 
 function setup(){
-    createCanvas(800, 500);
+    createCanvas(windowWidth, windowHeight);
 
     capture = createCapture(VIDEO);
-    capture.size(800, 500);
+    capture.size(windowWidth, windowHeight);
     capture.hide();
 
     poseNet = ml5.poseNet(capture, modelLoaded);
     poseNet.on('pose', receivePoses);
+}
+
+function windowResized(){
+    resizeCanvas(windowWidth, windowHeight);
+    capture.size(windowWidth, windowHeight);
 }
 
 function receivePoses(poses){
@@ -31,31 +31,35 @@ function modelLoaded(){
 }
 
 function draw(){
-    // ✅ DO NOT use background()
     image(capture, 0, 0, width, height);
 
     if(singlePose){
 
         // =====================
-        // ✅ BIGGER DOTS
+        // ⚫ PROFESSIONAL DOTS
         // =====================
         noStroke();
-        fill(0);
+        fill(20); // dark gray (better than pure black)
 
         for(let i = 0; i < singlePose.keypoints.length; i++){
             let kp = singlePose.keypoints[i];
 
-            if(kp.score > 0.6){
-                ellipse(kp.position.x, kp.position.y, 12, 12); // bigger
+            // 🔥 Only show confident points
+            if(kp.score > 0.7){
+                ellipse(
+                    kp.position.x,
+                    kp.position.y,
+                    10, 10   // medium size
+                );
             }
         }
 
         // =====================
-        // ✅ THICK SKELETON
+        // 📏 THIN SMOOTH LINES
         // =====================
         if(skeleton){
-            stroke(0);
-            strokeWeight(5); // thicker
+            stroke(20);
+            strokeWeight(2); // thin clean lines
 
             for(let j = 0; j < skeleton.length; j++){
                 let partA = skeleton[j][0];
@@ -71,49 +75,27 @@ function draw(){
         }
 
         // =====================
-        // ✅ GLASSES FIX (NO INVERT BUG)
-        // =====================
-        let leftEye = singlePose.leftEye;
-        let rightEye = singlePose.rightEye;
-
-        let d = dist(leftEye.x, leftEye.y, rightEye.x, rightEye.y);
-
-        let centerX = (leftEye.x + rightEye.x) / 2;
-        let centerY = (leftEye.y + rightEye.y) / 2;
-
-        let angle = atan2(
-            rightEye.y - leftEye.y,
-            rightEye.x - leftEye.x
-        );
-
-        push();
-        translate(centerX, centerY);
-        rotate(angle);
-
-        imageMode(CENTER);
-
-        // 🔥 ONLY flip image (NOT canvas)
-       
-
-        image(faceImg, 0, 0, d * 2.2, d * 0.9);
-
-        pop();
-
-        // =====================
-        // ✅ POSTURE TEXT
+        // 🧍 POSTURE DETECTION (IMPROVED)
         // =====================
         let ls = singlePose.leftShoulder;
         let rs = singlePose.rightShoulder;
+        let nose = singlePose.nose;
 
-        let diff = abs(ls.y - rs.y);
+        if(ls && rs && nose){
 
-        textSize(28);
-        fill(0);
+            let shoulderDiff = abs(ls.y - rs.y);
 
-        if(diff < 20){
-            text("Good Posture ✅", 20, 40);
-        } else {
-            text("Bad Posture ❌", 20, 40);
+            fill(20);
+            textSize(18);
+
+            // 🔥 Better posture logic
+            if(shoulderDiff < 15){
+                text("Posture: Good ✅", 20, 40);
+            } else if(shoulderDiff < 40){
+                text("Posture: Slight Tilt ⚠️", 20, 40);
+            } else {
+                text("Posture: Bad ❌", 20, 40);
+            }
         }
     }
 }
